@@ -1,4 +1,5 @@
 #include "board.h"
+#include <iostream>
 
 Board::Board() {
     whiteMoves = 0;
@@ -12,6 +13,12 @@ Board::Board() {
     blackCastleQ = true;
 
     isWhite = true;
+
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 8; j++) {
+            pieces[i][j] = Piece::EMPTY;
+        }
+    }
 
     pieces[0][0] = Piece::WHITE_ROOK; // a1 = 0, 0; , h8 = 7, 7
     pieces[0][1] = Piece::WHITE_KNIGHT;
@@ -48,4 +55,57 @@ Board::Board() {
     pieces[6][5] = Piece::BLACK_PAWN;
     pieces[6][6] = Piece::BLACK_PAWN;
     pieces[6][7] = Piece::BLACK_PAWN;
+}
+
+Piece Board::pieceAt(int rank, int file) { return pieces[rank][file];}
+bool Board::sideToMove() {return isWhite;}
+
+void Board::print() {
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 8; j++) {
+            switch (pieces[i][j]) {
+                case Piece::EMPTY:
+                    std::cout << "..";
+                    break;
+                case Piece::WHITE_PAWN:
+                    std::cout << "wP";
+                    break;
+                case Piece::WHITE_KNIGHT:
+                    std::cout << "wN";
+                    break;
+                case Piece::WHITE_BISHOP:
+                    std::cout << "wB";
+                    break;
+                case Piece::WHITE_ROOK:
+                    std::cout << "wR";
+                    break;
+                case Piece::WHITE_QUEEN:
+                    std::cout << "wQ";
+                    break;
+                case Piece::WHITE_KING:
+                    std::cout << "wK";
+                    break;
+                case Piece::BLACK_PAWN:
+                    std::cout << "bP";
+                    break;
+                case Piece::BLACK_KNIGHT:
+                    std::cout << "bN";
+                    break;
+                case Piece::BLACK_BISHOP:
+                    std::cout << "bB";
+                    break;
+                case Piece::BLACK_ROOK:
+                    std::cout << "bR";
+                    break;
+                case Piece::BLACK_QUEEN:
+                    std::cout << "bQ";
+                    break;
+                case Piece::BLACK_KING:
+                    std::cout << "bK";
+                    break;
+            }
+            std::cout << "  ";
+        }
+        std::cout << std::endl;
+    }
 }
