@@ -29,9 +29,10 @@ private:
     bool whiteCastleK;
     bool blackCastleQ;
     bool blackCastleK;
-    int enPassantSquare;
-    int whiteMoves;
-    int blackMoves;
+    int enPassantRank; // both -1 when there's no en passant square
+    int enPassantFile;
+    int halfmoveClock; // turns since the last pawn move or capture
+    int fullmoveNumber; // starts at 1, goes up after black moves
 
 public:
     Board();
