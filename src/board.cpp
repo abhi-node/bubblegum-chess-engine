@@ -57,6 +57,18 @@ Board::Board() {
     pieces[6][7] = Piece::BLACK_PAWN;
 }
 
+Board::Board(std::string fen) {
+    int rank = 0;
+    int file = 0;
+    for (char c : fen) {
+        if (c == '/') {
+            rank+=1;
+        } else if (c == ' ') {
+
+        }
+    }
+}
+
 Piece Board::pieceAt(int rank, int file) { return pieces[rank][file];}
 bool Board::sideToMove() {return isWhite;}
 

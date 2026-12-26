@@ -1,5 +1,8 @@
 #include <iostream>
+#include "board.h"
 
 int main() {
-    std::cout << "bubblegum\n";
+    Board b;
+    b.print();
+
 }

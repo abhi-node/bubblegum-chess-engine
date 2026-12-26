@@ -26,8 +26,3 @@ TEST(Examples, StopEarly) {
 TEST(Examples, BadInputThrows) {
     EXPECT_THROW(std::stoi("abc"), std::invalid_argument);
 }
-
-TEST(Board, BoardPrint) {
-    Board b;
-    b.print();
-}
