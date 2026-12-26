@@ -146,6 +146,13 @@ Board::Board(std::string fen) {
 Piece Board::pieceAt(int rank, int file) { return pieces[rank][file];}
 bool Board::sideToMove() {return isWhite;}
 
+void Board::makeMove(const Move& m) {
+    Piece p = pieces[m.fromRank][m.fromFile];
+    pieces[m.fromRank][m.fromFile] = Piece::EMPTY;
+    pieces[m.toRank][m.toFile] = p;
+    isWhite = !isWhite;
+}
+
 void Board::print() {
     for (int i = 7; i >= 0; i--) { // rank 8 at the top
         std::cout << i + 1 << "  ";

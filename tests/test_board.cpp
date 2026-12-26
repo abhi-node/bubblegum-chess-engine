@@ -49,6 +49,21 @@ TEST(Fen, NinePawnsOnARankThrows) {
                  std::invalid_argument);
 }
 
+TEST(MakeMove, MovesPieceAndPassesTurn) {
+    Board b;
+    b.makeMove({1, 4, 3, 4}); // e2 to e4
+    EXPECT_EQ(b.pieceAt(3, 4), Piece::WHITE_PAWN);
+    EXPECT_EQ(b.pieceAt(1, 4), Piece::EMPTY);
+    EXPECT_FALSE(b.sideToMove()); // false = black
+}
+
+TEST(MakeMove, CaptureReplacesPiece) {
+    Board b;
+    b.makeMove({0, 0, 7, 0}); // a1 takes a8, not legal but makeMove doesn't check
+    EXPECT_EQ(b.pieceAt(7, 0), Piece::WHITE_ROOK);
+    EXPECT_EQ(b.pieceAt(0, 0), Piece::EMPTY);
+}
+
 TEST(Fen, BadCastlingLetterThrows) {
     EXPECT_THROW(Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KXkq - 0 1"),
                  std::invalid_argument);

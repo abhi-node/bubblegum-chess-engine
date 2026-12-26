@@ -20,6 +20,12 @@ enum class Piece {
   BLACK_KING
 };
 
+struct Move {
+    int fromRank;
+    int fromFile;
+    int toRank;
+    int toFile;
+};
 
 class Board {
 private:
@@ -40,6 +46,7 @@ public:
 
     Piece pieceAt(int rank, int file);
     bool sideToMove();
+    void makeMove(const Move& m);
     void print();
 
 };
