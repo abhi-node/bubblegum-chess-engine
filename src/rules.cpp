@@ -24,6 +24,17 @@ static void knightMoves(const Board& board, int rank, int file, std::vector<Move
     }
 }
 
+static void kingMoves(const Board& board, int rank, int file, std::vector<Move>& moves) {
+    static constexpr int jumps[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    for (const auto& jump : jumps) {
+        int r = rank + jump[0];
+        int f = file + jump[1];
+        if (!onBoard(r, f)) continue;
+        if (belongsTo(board.pieceAt(r, f), board.sideToMove())) continue;
+        moves.push_back({rank, file, r, f});
+    }
+}
+
 // TODO: drop moves that leave our own king attacked, once all the pieces are in
 std::vector<Move> generateMoves(const Board& board) {
     std::vector<Move> moves;
@@ -36,10 +47,15 @@ std::vector<Move> generateMoves(const Board& board) {
                 case Piece::BLACK_KNIGHT:
                     knightMoves(board, r, f, moves);
                     break;
+                case Piece::WHITE_KING:
+                case Piece::BLACK_KING:
+                    kingMoves(board, r, f, moves);
+                    break;
                 default: break; // other pieces come later
             }
         }
     }
+
     return moves;
 }
 
