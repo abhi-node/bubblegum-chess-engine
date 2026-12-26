@@ -28,7 +28,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_compile_options(-Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 
-add_library(engine src/board.cpp)
+add_library(engine src/board.cpp src/rules.cpp)
 target_include_directories(engine PUBLIC include)
 
 add_executable(bubblegum src/main.cpp)
@@ -36,6 +36,6 @@ target_link_libraries(bubblegum PRIVATE engine)
 
 enable_testing()
 include(GoogleTest)
-add_executable(tests tests/test_board.cpp)
+add_executable(tests tests/test_board.cpp tests/test_rules.cpp)
 target_link_libraries(tests PRIVATE engine GTest::gtest_main)
 gtest_discover_tests(tests)

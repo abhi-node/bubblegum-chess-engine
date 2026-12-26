@@ -143,8 +143,8 @@ Board::Board(std::string fen) {
         throw std::invalid_argument("FEN: bad move counters");
 }
 
-Piece Board::pieceAt(int rank, int file) { return pieces[rank][file];}
-bool Board::sideToMove() {return isWhite;}
+Piece Board::pieceAt(int rank, int file) const { return pieces[rank][file];}
+bool Board::sideToMove() const {return isWhite;}
 
 void Board::makeMove(const Move& m) {
     Piece p = pieces[m.fromRank][m.fromFile];

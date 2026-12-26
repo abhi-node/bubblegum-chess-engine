@@ -25,6 +25,8 @@ struct Move {
     int fromFile;
     int toRank;
     int toFile;
+
+    bool operator==(const Move&) const = default; // compares all four fields
 };
 
 class Board {
@@ -44,8 +46,8 @@ public:
     Board();
     Board(std::string fen);
 
-    Piece pieceAt(int rank, int file);
-    bool sideToMove();
+    Piece pieceAt(int rank, int file) const;
+    bool sideToMove() const;
     void makeMove(const Move& m);
     void print();
 
