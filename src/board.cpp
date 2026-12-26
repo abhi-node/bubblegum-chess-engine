@@ -79,6 +79,11 @@ static Piece pieceFromChar(char c) {
     }
 }
 
+static char charFromPiece(Piece p) {
+    // same order as the Piece enum
+    return ".PNBRQKpnbrqk"[static_cast<int>(p)];
+}
+
 Board::Board(std::string fen) {
     // Pieces: everything up to the first space
     int rank = 7; // FEN starts at rank 8
@@ -143,52 +148,18 @@ bool Board::sideToMove() {return isWhite;}
 
 void Board::print() {
     for (int i = 7; i >= 0; i--) { // rank 8 at the top
+        std::cout << i + 1 << "  ";
         for (int j = 0; j < 8; j++) {
-            switch (pieces[i][j]) {
-                case Piece::EMPTY:
-                    std::cout << "..";
-                    break;
-                case Piece::WHITE_PAWN:
-                    std::cout << "wP";
-                    break;
-                case Piece::WHITE_KNIGHT:
-                    std::cout << "wN";
-                    break;
-                case Piece::WHITE_BISHOP:
-                    std::cout << "wB";
-                    break;
-                case Piece::WHITE_ROOK:
-                    std::cout << "wR";
-                    break;
-                case Piece::WHITE_QUEEN:
-                    std::cout << "wQ";
-                    break;
-                case Piece::WHITE_KING:
-                    std::cout << "wK";
-                    break;
-                case Piece::BLACK_PAWN:
-                    std::cout << "bP";
-                    break;
-                case Piece::BLACK_KNIGHT:
-                    std::cout << "bN";
-                    break;
-                case Piece::BLACK_BISHOP:
-                    std::cout << "bB";
-                    break;
-                case Piece::BLACK_ROOK:
-                    std::cout << "bR";
-                    break;
-                case Piece::BLACK_QUEEN:
-                    std::cout << "bQ";
-                    break;
-                case Piece::BLACK_KING:
-                    std::cout << "bK";
-                    break;
-            }
-            std::cout << "  ";
+            std::cout << charFromPiece(pieces[i][j]) << ' ';
         }
         std::cout << std::endl;
     }
+
+    std::cout << "\n   ";
+    for (int j = 0; j < 8; j++) {
+        std::cout << static_cast<char>('a' + j) << ' ';
+    }
+    std::cout << "\n\n";
 
     std::cout << (isWhite ? "white" : "black") << " to move, castling ";
     if (whiteCastleK) std::cout << 'K';
