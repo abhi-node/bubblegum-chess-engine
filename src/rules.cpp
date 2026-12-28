@@ -35,6 +35,28 @@ static void kingMoves(const Board& board, int rank, int file, std::vector<Move>&
     }
 }
 
+static void slidingMoves(const Board& board, int rank, int file, bool straight, bool diagonal,
+                         std::vector<Move>& moves) {
+    static constexpr int directions[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1},
+                                             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    for (const auto& dir : directions) {
+        bool isDiagonal = dir[0] != 0 && dir[1] != 0;
+        if (isDiagonal && !diagonal) continue;
+        if (!isDiagonal && !straight) continue;
+
+        int r = rank + dir[0];
+        int f = file + dir[1];
+        while (onBoard(r, f)) {
+            Piece target = board.pieceAt(r, f);
+            if (belongsTo(target, board.sideToMove())) break; // own piece: stop before it
+            moves.push_back({rank, file, r, f});
+            if (target != Piece::EMPTY) break; // enemy: capture, then stop
+            r += dir[0];
+            f += dir[1];
+        }
+    }
+}
+
 // TODO: drop moves that leave our own king attacked, once all the pieces are in
 std::vector<Move> generateMoves(const Board& board) {
     std::vector<Move> moves;
@@ -50,6 +72,18 @@ std::vector<Move> generateMoves(const Board& board) {
                 case Piece::WHITE_KING:
                 case Piece::BLACK_KING:
                     kingMoves(board, r, f, moves);
+                    break;
+                case Piece::WHITE_ROOK:
+                case Piece::BLACK_ROOK:
+                    slidingMoves(board, r, f, true, false, moves);
+                    break;
+                case Piece::WHITE_BISHOP:
+                case Piece::BLACK_BISHOP:
+                    slidingMoves(board, r, f, false, true, moves);
+                    break;
+                case Piece::WHITE_QUEEN:
+                case Piece::BLACK_QUEEN:
+                    slidingMoves(board, r, f, true, true, moves);
                     break;
                 default: break; // other pieces come later
             }
