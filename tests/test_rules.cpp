@@ -47,6 +47,31 @@ TEST(Sliding, StopsAtPieces) {
     EXPECT_FALSE(isLegal(b, {0, 0, 0, 3})); // d1 is behind it
 }
 
+TEST(Pawn, StartPositionHasTwentyMoves) {
+    Board white("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    Board black("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1");
+    EXPECT_EQ(generateMoves(white).size(), 20u); // 16 pawn + 4 knight
+    EXPECT_EQ(generateMoves(black).size(), 20u);
+}
+
+TEST(Pawn, CannotJumpOverPiece) {
+    Board b("8/8/8/8/8/4p3/4P3/8 w - - 0 1");
+    EXPECT_TRUE(generateMoves(b).empty());
+}
+
+TEST(Pawn, DoublePushBlocked) {
+    Board b("8/8/8/8/4p3/8/4P3/8 w - - 0 1");
+    EXPECT_EQ(generateMoves(b).size(), 1u);
+    EXPECT_TRUE(isLegal(b, {1, 4, 2, 4})); // e3 only
+}
+
+TEST(Pawn, CapturesDiagonallyNotForward) {
+    Board b("8/8/8/3ppp2/4P3/8/8/8 w - - 0 1");
+    EXPECT_EQ(generateMoves(b).size(), 2u);
+    EXPECT_TRUE(isLegal(b, {3, 4, 4, 3})); // takes d5
+    EXPECT_TRUE(isLegal(b, {3, 4, 4, 5})); // takes f5
+}
+
 TEST(King, HasEightMovesInTheMiddle) {
     Board b("8/8/8/8/4K3/8/8/8 w - - 0 1");
     EXPECT_EQ(generateMoves(b).size(), 8u);
