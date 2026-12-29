@@ -4,21 +4,10 @@
 #include <cstdlib>
 #include <vector>
 
+#include "evaluate.h"
 #include "rules.h"
 
 static constexpr int MATE = 1'000'000;
-
-// In hundredths of a pawn, same order as the Piece enum
-static constexpr int values[] = {0, 100, 300, 300, 500, 900, 0,
-                                 -100, -300, -300, -500, -900, 0};
-
-int evaluate(const Board& board) {
-    int score = 0;
-    for (int r = 0; r < 8; r++) {
-        for (int f = 0; f < 8; f++) score += values[static_cast<int>(board.pieceAt(r, f))];
-    }
-    return score;
-}
 
 int minimax(const Board& board, int depth) {
     bool white = board.sideToMove();

@@ -28,7 +28,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_compile_options(-Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 
-add_library(engine src/board.cpp src/rules.cpp src/search.cpp)
+add_library(engine src/board.cpp src/rules.cpp src/evaluate.cpp src/search.cpp)
 target_include_directories(engine PUBLIC include)
 
 add_executable(bubblegum src/main.cpp)

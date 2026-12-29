@@ -2,10 +2,42 @@
 
 #include <gtest/gtest.h>
 
+#include "evaluate.h"
+
 TEST(Evaluate, CountsPieces) {
     EXPECT_EQ(evaluate(Board()), 0);
     Board noBlackQueen("rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    EXPECT_EQ(evaluate(noBlackQueen), 900);
+    EXPECT_EQ(evaluate(noBlackQueen), 895); // a queen on d8 is worth 900 - 5
+}
+
+TEST(Evaluate, MirroredPositionIsOpposite) {
+    Board b("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    Board mirrored("r3k2r/pppbbppp/2n2q1P/1P2p3/3pn3/BN2PNP1/P1PPQPB1/R3K2R b KQkq - 0 1");
+    EXPECT_NE(evaluate(b), 0);
+    EXPECT_EQ(evaluate(b), -evaluate(mirrored));
+}
+
+TEST(Evaluate, DevelopingAKnightIsGood) {
+    Board b;
+    b.makeMove({0, 6, 2, 5}); // g1f3
+    EXPECT_EQ(evaluate(b), 50);
+}
+
+TEST(Evaluate, KingHidesInTheMiddlegame) {
+    Board onG1("3qk3/pppp4/8/8/8/8/PPPP4/3Q2K1 w - - 0 1");
+    Board onE4("3qk3/pppp4/8/8/4K3/8/PPPP4/3Q4 w - - 0 1");
+    EXPECT_GT(evaluate(onG1), evaluate(onE4));
+}
+
+TEST(Evaluate, KingWalksOutInTheEndgame) {
+    Board onG1("4k3/pppp4/8/8/8/8/PPPP4/6K1 w - - 0 1");
+    Board onE4("4k3/pppp4/8/8/4K3/8/PPPP4/8 w - - 0 1");
+    EXPECT_GT(evaluate(onE4), evaluate(onG1));
+
+    // Queens are still on, but there are few pawns
+    Board queensG1("3qk3/pp6/8/8/8/8/PP6/3Q2K1 w - - 0 1");
+    Board queensE4("3qk3/pp6/8/8/4K3/8/PP6/3Q4 w - - 0 1");
+    EXPECT_GT(evaluate(queensE4), evaluate(queensG1));
 }
 
 TEST(Search, FindsMateInOne) {
