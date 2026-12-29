@@ -22,3 +22,12 @@ cmake --build build-release && ./build-release/bubblegum
 ```
 ctest --test-dir build --output-on-failure
 ```
+
+## Measure speed
+
+```
+./build-release/bench                 # time and positions searched, on fixed positions
+./journal/profile.sh 02-some-change   # flame graph, needs: brew install flamegraph (macOS only)
+```
+
+Results go in `journal/journal.md`.

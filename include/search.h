@@ -5,6 +5,7 @@
 #include "board.h"
 
 constexpr int INF = 2'000'000; // beyond any real score
+inline long nodesSearched = 0; // positions visited, for bench
 
 // Follows captures until the position is calm, then evaluates
 int quiesce(const Board& board, int alpha, int beta);

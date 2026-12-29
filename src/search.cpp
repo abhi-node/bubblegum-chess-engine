@@ -32,6 +32,7 @@ static bool isCapture(const Board& board, const Move& m) {
 }
 
 int quiesce(const Board& board, int alpha, int beta) {
+    nodesSearched++;
     bool white = board.sideToMove();
     bool check = inCheck(board, white);
     std::vector<Move> moves = generateMoves(board);
@@ -89,6 +90,7 @@ int minimax(const Board& board, int depth) {
 
 int alphaBeta(const Board& board, int depth, int alpha, int beta) {
     if (depth == 0) return quiesce(board, alpha, beta);
+    nodesSearched++;
 
     bool white = board.sideToMove();
     std::vector<Move> moves = generateMoves(board);

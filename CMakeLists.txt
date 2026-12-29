@@ -34,6 +34,9 @@ target_include_directories(engine PUBLIC include)
 add_executable(bubblegum src/main.cpp)
 target_link_libraries(bubblegum PRIVATE engine)
 
+add_executable(bench src/bench.cpp)
+target_link_libraries(bench PRIVATE engine)
+
 enable_testing()
 include(GoogleTest)
 add_executable(tests tests/test_board.cpp tests/test_rules.cpp tests/test_search.cpp)
