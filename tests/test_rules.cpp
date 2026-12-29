@@ -192,3 +192,36 @@ TEST(Perft, Promotions) {
     EXPECT_EQ(perft(b, 3), 9483u);
     EXPECT_EQ(perft(b, 4), 182838u);
 }
+
+TEST(Castling, MovesTheRookToo) {
+    Board b("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1");
+    EXPECT_TRUE(isLegal(b, {0, 4, 0, 2})); // e1c1
+    ASSERT_TRUE(isLegal(b, {0, 4, 0, 6})); // e1g1
+    b.makeMove({0, 4, 0, 6});
+    EXPECT_EQ(b.pieceAt(0, 6), Piece::WHITE_KING);
+    EXPECT_EQ(b.pieceAt(0, 5), Piece::WHITE_ROOK);
+    EXPECT_EQ(b.pieceAt(0, 7), Piece::EMPTY);
+}
+
+TEST(Castling, CannotCrossAttackedSquare) {
+    Board b("4kr2/8/8/8/8/8/8/R3K2R w KQ - 0 1");
+    EXPECT_FALSE(isLegal(b, {0, 4, 0, 6})); // the f8 rook attacks f1
+    EXPECT_TRUE(isLegal(b, {0, 4, 0, 2}));
+}
+
+TEST(Castling, CapturedRookLosesTheRight) {
+    Board b("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+    b.makeMove({0, 0, 7, 0}); // a1 takes a8
+    EXPECT_FALSE(b.canCastle(true, false));
+    EXPECT_FALSE(b.canCastle(false, false));
+    EXPECT_TRUE(b.canCastle(true, true));
+    EXPECT_TRUE(b.canCastle(false, true));
+}
+
+// Known as Kiwipete, famous for catching castling bugs
+TEST(Perft, Kiwipete) {
+    Board b("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    EXPECT_EQ(perft(b, 1), 48u);
+    EXPECT_EQ(perft(b, 2), 2039u);
+    EXPECT_EQ(perft(b, 3), 97862u);
+}

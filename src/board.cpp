@@ -151,6 +151,11 @@ bool Board::isEnPassantSquare(int rank, int file) const {
     return rank == enPassantRank && file == enPassantFile;
 }
 
+bool Board::canCastle(bool white, bool kingside) const {
+    if (white) return kingside ? whiteCastleK : whiteCastleQ;
+    return kingside ? blackCastleK : blackCastleQ;
+}
+
 void Board::makeMove(const Move& m) {
     Piece p = pieces[m.fromRank][m.fromFile];
     bool isPawn = p == Piece::WHITE_PAWN || p == Piece::BLACK_PAWN;
@@ -161,6 +166,24 @@ void Board::makeMove(const Move& m) {
 
     pieces[m.fromRank][m.fromFile] = Piece::EMPTY;
     pieces[m.toRank][m.toFile] = m.promotion == Piece::EMPTY ? p : m.promotion;
+
+    // Castling: the king jumps two files, so bring the rook to the square it crossed
+    bool isKing = p == Piece::WHITE_KING || p == Piece::BLACK_KING;
+    if (isKing && std::abs(m.toFile - m.fromFile) == 2) {
+        int rookFrom = m.toFile > m.fromFile ? 7 : 0;
+        int rookTo = (m.fromFile + m.toFile) / 2;
+        pieces[m.fromRank][rookTo] = pieces[m.fromRank][rookFrom];
+        pieces[m.fromRank][rookFrom] = Piece::EMPTY;
+    }
+
+    // Any move from or to these squares means that king or rook has moved or been captured
+    auto touches = [&m](int rank, int file) {
+        return (m.fromRank == rank && m.fromFile == file) || (m.toRank == rank && m.toFile == file);
+    };
+    if (touches(0, 4) || touches(0, 7)) whiteCastleK = false;
+    if (touches(0, 4) || touches(0, 0)) whiteCastleQ = false;
+    if (touches(7, 4) || touches(7, 7)) blackCastleK = false;
+    if (touches(7, 4) || touches(7, 0)) blackCastleQ = false;
 
     // The chance only lasts one turn: clear it, then mark it again after a double push
     enPassantRank = -1;

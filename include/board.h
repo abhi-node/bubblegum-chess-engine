@@ -52,6 +52,7 @@ public:
     Piece pieceAt(int rank, int file) const;
     bool sideToMove() const;
     bool isEnPassantSquare(int rank, int file) const;
+    bool canCastle(bool white, bool kingside) const; // only the flag, not whether it's legal now
     void makeMove(const Move& m);
     void print();
 

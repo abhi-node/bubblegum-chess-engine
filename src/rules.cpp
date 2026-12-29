@@ -138,6 +138,22 @@ static bool isAttacked(const Board& board, int rank, int file, bool byWhite) {
     return false;
 }
 
+// The square the king lands on is checked in generateMoves, like any other move
+static void castlingMoves(const Board& board, int rank, int file, std::vector<Move>& moves) {
+    bool white = board.sideToMove();
+    if (isAttacked(board, rank, file, !white)) return; // can't castle out of check
+
+    if (board.canCastle(white, true) && board.pieceAt(rank, 5) == Piece::EMPTY &&
+        board.pieceAt(rank, 6) == Piece::EMPTY && !isAttacked(board, rank, 5, !white))
+        moves.push_back({rank, file, rank, 6});
+
+    // The b-file square only has to be empty, since the king doesn't cross it
+    if (board.canCastle(white, false) && board.pieceAt(rank, 1) == Piece::EMPTY &&
+        board.pieceAt(rank, 2) == Piece::EMPTY && board.pieceAt(rank, 3) == Piece::EMPTY &&
+        !isAttacked(board, rank, 3, !white))
+        moves.push_back({rank, file, rank, 2});
+}
+
 bool inCheck(const Board& board, bool white) {
     Piece king = white ? Piece::WHITE_KING : Piece::BLACK_KING;
     for (int r = 0; r < 8; r++) {
@@ -163,6 +179,7 @@ static std::vector<Move> allMoves(const Board& board) {
                 case Piece::WHITE_KING:
                 case Piece::BLACK_KING:
                     kingMoves(board, r, f, moves);
+                    castlingMoves(board, r, f, moves);
                     break;
                 case Piece::WHITE_ROOK:
                 case Piece::BLACK_ROOK:
