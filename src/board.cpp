@@ -80,7 +80,7 @@ static Piece pieceFromChar(char c) {
     }
 }
 
-static char charFromPiece(Piece p) {
+char charFromPiece(Piece p) {
     // same order as the Piece enum
     return ".PNBRQKpnbrqk"[static_cast<int>(p)];
 }
@@ -160,7 +160,7 @@ void Board::makeMove(const Move& m) {
         pieces[m.fromRank][m.toFile] = Piece::EMPTY;
 
     pieces[m.fromRank][m.fromFile] = Piece::EMPTY;
-    pieces[m.toRank][m.toFile] = p;
+    pieces[m.toRank][m.toFile] = m.promotion == Piece::EMPTY ? p : m.promotion;
 
     // The chance only lasts one turn: clear it, then mark it again after a double push
     enPassantRank = -1;

@@ -59,6 +59,22 @@ static void slidingMoves(const Board& board, int rank, int file, bool straight, 
     }
 }
 
+// Adds one move, or four on the last rank: one for each piece to promote to
+static void addPawnMove(Move m, bool white, std::vector<Move>& moves) {
+    static constexpr Piece whiteChoices[] = {Piece::WHITE_QUEEN, Piece::WHITE_ROOK,
+                                             Piece::WHITE_BISHOP, Piece::WHITE_KNIGHT};
+    static constexpr Piece blackChoices[] = {Piece::BLACK_QUEEN, Piece::BLACK_ROOK,
+                                             Piece::BLACK_BISHOP, Piece::BLACK_KNIGHT};
+    if (m.toRank != 0 && m.toRank != 7) {
+        moves.push_back(m);
+        return;
+    }
+    for (Piece choice : white ? whiteChoices : blackChoices) {
+        m.promotion = choice;
+        moves.push_back(m);
+    }
+}
+
 static void pawnMoves(const Board& board, int rank, int file, std::vector<Move>& moves) {
     bool white = board.sideToMove();
     int dir = white ? 1 : -1;
@@ -68,7 +84,7 @@ static void pawnMoves(const Board& board, int rank, int file, std::vector<Move>&
 
     // Two squares only if one square is clear too, so pawns can't jump
     if (board.pieceAt(next, file) == Piece::EMPTY) {
-        moves.push_back({rank, file, next, file});
+        addPawnMove({rank, file, next, file}, white, moves);
         if (rank == startRank && board.pieceAt(rank + 2 * dir, file) == Piece::EMPTY)
             moves.push_back({rank, file, rank + 2 * dir, file});
     }
@@ -78,7 +94,7 @@ static void pawnMoves(const Board& board, int rank, int file, std::vector<Move>&
         int f = file + side;
         if (!onBoard(next, f)) continue;
         if (belongsTo(board.pieceAt(next, f), !white) || board.isEnPassantSquare(next, f))
-            moves.push_back({rank, file, next, f});
+            addPawnMove({rank, file, next, f}, white, moves);
     }
 }
 

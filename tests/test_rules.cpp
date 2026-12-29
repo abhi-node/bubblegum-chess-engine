@@ -166,3 +166,29 @@ TEST(Perft, EndgameWithEnPassant) {
     EXPECT_EQ(perft(b, 3), 2812u);
     EXPECT_EQ(perft(b, 4), 43238u);
 }
+
+TEST(Promotion, OffersFourPieces) {
+    Board b("8/4P3/8/8/8/8/8/8 w - - 0 1");
+    EXPECT_EQ(generateMoves(b).size(), 4u);
+    EXPECT_FALSE(isLegal(b, {6, 4, 7, 4})); // staying a pawn isn't an option
+}
+
+TEST(Promotion, CapturingPromotesToo) {
+    Board b("3r4/4P3/8/8/8/8/8/8 w - - 0 1");
+    EXPECT_EQ(generateMoves(b).size(), 8u); // 4 on e8, 4 taking d8
+}
+
+TEST(Promotion, ReplacesThePawn) {
+    Board b("8/4P3/8/8/8/8/8/8 w - - 0 1");
+    b.makeMove({6, 4, 7, 4, Piece::WHITE_KNIGHT});
+    EXPECT_EQ(b.pieceAt(7, 4), Piece::WHITE_KNIGHT);
+    EXPECT_EQ(b.pieceAt(6, 4), Piece::EMPTY);
+}
+
+TEST(Perft, Promotions) {
+    Board b("n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1");
+    EXPECT_EQ(perft(b, 1), 24u);
+    EXPECT_EQ(perft(b, 2), 496u);
+    EXPECT_EQ(perft(b, 3), 9483u);
+    EXPECT_EQ(perft(b, 4), 182838u);
+}

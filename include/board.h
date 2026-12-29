@@ -25,9 +25,12 @@ struct Move {
     int fromFile;
     int toRank;
     int toFile;
+    Piece promotion = Piece::EMPTY; // what a pawn turns into, EMPTY if it doesn't
 
-    bool operator==(const Move&) const = default; // compares all four fields
+    bool operator==(const Move&) const = default; // compares every field
 };
+
+char charFromPiece(Piece p); // FEN letter, '.' for empty
 
 class Board {
 private:
