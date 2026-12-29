@@ -27,3 +27,33 @@ TEST(Search, DepthTwoSeesTheRecapture) {
     EXPECT_EQ(bestMove(b, 1, rng), grab);
     EXPECT_NE(bestMove(b, 2, rng), grab);
 }
+
+static const char* const positions[] = {
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+    "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+    "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1",
+};
+
+TEST(AlphaBeta, SameScoreAsMinimax) {
+    for (const char* fen : positions) {
+        Board b(fen);
+        for (int depth = 1; depth <= 3; depth++) {
+            EXPECT_EQ(alphaBeta(b, depth, -INF, INF), minimax(b, depth)) << fen << " depth " << depth;
+        }
+    }
+}
+
+// A pruned move's score is only a bound, so it must never count as a tie
+TEST(AlphaBeta, BestMoveIsReallyBest) {
+    for (const char* fen : positions) {
+        Board b(fen);
+        int best = minimax(b, 2);
+        for (unsigned seed = 0; seed < 20; seed++) {
+            std::mt19937 rng(seed);
+            Board next = b;
+            next.makeMove(bestMove(b, 2, rng));
+            EXPECT_EQ(minimax(next, 1), best) << fen << " seed " << seed;
+        }
+    }
+}

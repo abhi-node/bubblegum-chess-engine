@@ -1,12 +1,12 @@
 #include "search.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 
 #include "rules.h"
 
 static constexpr int MATE = 1'000'000;
-static constexpr int INF = 2'000'000; // worse than any real score
 
 // In hundredths of a pawn, same order as the Piece enum
 static constexpr int values[] = {0, 100, 300, 300, 500, 900, 0,
@@ -40,14 +40,57 @@ int minimax(const Board& board, int depth) {
     return best;
 }
 
+// Biggest capture first, so good moves come early and more gets pruned
+static void capturesFirst(const Board& board, std::vector<Move>& moves) {
+    auto captured = [&board](const Move& m) {
+        return std::abs(values[static_cast<int>(board.pieceAt(m.toRank, m.toFile))]);
+    };
+    std::stable_sort(moves.begin(), moves.end(), [&captured](const Move& a, const Move& b) {
+        return captured(a) > captured(b);
+    });
+}
+
+int alphaBeta(const Board& board, int depth, int alpha, int beta) {
+    bool white = board.sideToMove();
+    std::vector<Move> moves = generateMoves(board);
+    if (moves.empty()) {
+        if (!inCheck(board, white)) return 0; // stalemate
+        // Depth left over means the mate came sooner, so it scores higher
+        return white ? -(MATE + depth) : MATE + depth;
+    }
+    if (depth == 0) return evaluate(board);
+
+    capturesFirst(board, moves);
+    int best = white ? -INF : INF;
+    for (const Move& m : moves) {
+        Board next = board;
+        next.makeMove(m);
+        int score = alphaBeta(next, depth - 1, alpha, beta);
+        if (white) {
+            best = std::max(best, score);
+            alpha = std::max(alpha, best); // the best white is sure of
+        } else {
+            best = std::min(best, score);
+            beta = std::min(beta, best); // the best black is sure of
+        }
+        if (alpha >= beta) break; // one side already has something better elsewhere
+    }
+    return best;
+}
+
 Move bestMove(const Board& board, int depth, std::mt19937& rng) {
     bool white = board.sideToMove();
     int best = white ? -INF : INF;
+    std::vector<Move> moves = generateMoves(board);
+    capturesFirst(board, moves);
     std::vector<Move> ties;
-    for (const Move& m : generateMoves(board)) {
+    for (const Move& m : moves) {
         Board next = board;
         next.makeMove(m);
-        int score = minimax(next, depth - 1);
+        // The 1 keeps real ties: only strictly worse moves can be pruned
+        int alpha = white ? best - 1 : -INF;
+        int beta = white ? INF : best + 1;
+        int score = alphaBeta(next, depth - 1, alpha, beta);
         if (white ? score > best : score < best) {
             best = score;
             ties.clear();

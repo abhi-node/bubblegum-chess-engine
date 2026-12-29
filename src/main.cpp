@@ -39,7 +39,7 @@ static std::string moveToString(const Move& m) {
     return s;
 }
 
-static constexpr int botDepth = 3; // its move, your reply, its next move
+static constexpr int botDepth = 5; // how many half-moves the bot looks ahead
 
 int main() {
     std::mt19937 rng(std::random_device{}()); // a different game each run
