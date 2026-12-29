@@ -2,6 +2,13 @@
 
 #include <algorithm>
 
+static constexpr int knightJumps[8][2] = {{2, 1}, {2, -1}, {-2, 1}, {-2, -1},
+                                          {1, 2}, {1, -2}, {-1, 2}, {-1, -2}};
+
+// Straight, then diagonal
+static constexpr int directions[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1},
+                                         {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
 static bool onBoard(int rank, int file) {
     return rank >= 0 && rank < 8 && file >= 0 && file < 8;
 }
@@ -13,9 +20,7 @@ static bool belongsTo(Piece p, bool white) {
 }
 
 static void knightMoves(const Board& board, int rank, int file, std::vector<Move>& moves) {
-    static constexpr int jumps[8][2] = {{2, 1}, {2, -1}, {-2, 1}, {-2, -1},
-                                        {1, 2}, {1, -2}, {-1, 2}, {-1, -2}};
-    for (const auto& jump : jumps) {
+    for (const auto& jump : knightJumps) {
         int r = rank + jump[0];
         int f = file + jump[1];
         if (!onBoard(r, f)) continue;
@@ -25,8 +30,7 @@ static void knightMoves(const Board& board, int rank, int file, std::vector<Move
 }
 
 static void kingMoves(const Board& board, int rank, int file, std::vector<Move>& moves) {
-    static constexpr int jumps[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-    for (const auto& jump : jumps) {
+    for (const auto& jump : directions) {
         int r = rank + jump[0];
         int f = file + jump[1];
         if (!onBoard(r, f)) continue;
@@ -37,8 +41,6 @@ static void kingMoves(const Board& board, int rank, int file, std::vector<Move>&
 
 static void slidingMoves(const Board& board, int rank, int file, bool straight, bool diagonal,
                          std::vector<Move>& moves) {
-    static constexpr int directions[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1},
-                                             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     for (const auto& dir : directions) {
         bool isDiagonal = dir[0] != 0 && dir[1] != 0;
         if (isDiagonal && !diagonal) continue;
@@ -79,8 +81,58 @@ static void pawnMoves(const Board& board, int rank, int file, std::vector<Move>&
     }
 }
 
-// TODO: drop moves that leave our own king attacked, once all the pieces are in
-std::vector<Move> generateMoves(const Board& board) {
+// Stand on a square and look outwards for each kind of attacker
+static bool isAttacked(const Board& board, int rank, int file, bool byWhite) {
+    Piece pawn = byWhite ? Piece::WHITE_PAWN : Piece::BLACK_PAWN;
+    Piece knight = byWhite ? Piece::WHITE_KNIGHT : Piece::BLACK_KNIGHT;
+    Piece bishop = byWhite ? Piece::WHITE_BISHOP : Piece::BLACK_BISHOP;
+    Piece rook = byWhite ? Piece::WHITE_ROOK : Piece::BLACK_ROOK;
+    Piece queen = byWhite ? Piece::WHITE_QUEEN : Piece::BLACK_QUEEN;
+    Piece king = byWhite ? Piece::WHITE_KING : Piece::BLACK_KING;
+
+    for (const auto& jump : knightJumps) {
+        int r = rank + jump[0];
+        int f = file + jump[1];
+        if (onBoard(r, f) && board.pieceAt(r, f) == knight) return true;
+    }
+
+    for (const auto& dir : directions) {
+        bool isDiagonal = dir[0] != 0 && dir[1] != 0;
+        int r = rank + dir[0];
+        int f = file + dir[1];
+        if (onBoard(r, f) && board.pieceAt(r, f) == king) return true;
+
+        // Walk to the first piece in this direction
+        while (onBoard(r, f) && board.pieceAt(r, f) == Piece::EMPTY) {
+            r += dir[0];
+            f += dir[1];
+        }
+        if (!onBoard(r, f)) continue;
+        Piece p = board.pieceAt(r, f);
+        if (p == queen || p == (isDiagonal ? bishop : rook)) return true;
+    }
+
+    // White pawns attack upwards, so one attacking us is a rank below
+    int pawnRank = byWhite ? rank - 1 : rank + 1;
+    for (int side : {-1, 1}) {
+        if (onBoard(pawnRank, file + side) && board.pieceAt(pawnRank, file + side) == pawn)
+            return true;
+    }
+    return false;
+}
+
+bool inCheck(const Board& board, bool white) {
+    Piece king = white ? Piece::WHITE_KING : Piece::BLACK_KING;
+    for (int r = 0; r < 8; r++) {
+        for (int f = 0; f < 8; f++) {
+            if (board.pieceAt(r, f) == king) return isAttacked(board, r, f, !white);
+        }
+    }
+    return false; // no king, only happens in test positions
+}
+
+// Where every piece could go, ignoring king safety
+static std::vector<Move> allMoves(const Board& board) {
     std::vector<Move> moves;
     for (int r = 0; r < 8; r++) {
         for (int f = 0; f < 8; f++) {
@@ -117,6 +169,17 @@ std::vector<Move> generateMoves(const Board& board) {
     }
 
     return moves;
+}
+
+std::vector<Move> generateMoves(const Board& board) {
+    bool white = board.sideToMove();
+    std::vector<Move> legal;
+    for (const Move& m : allMoves(board)) {
+        Board copy = board;
+        copy.makeMove(m);
+        if (!inCheck(copy, white)) legal.push_back(m);
+    }
+    return legal;
 }
 
 bool isLegal(const Board& board, const Move& m) {

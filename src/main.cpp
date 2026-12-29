@@ -32,7 +32,10 @@ int main() {
     while (true) {
         std::vector<Move> moves = generateMoves(board);
         if (moves.empty()) {
-            std::cout << "no moves left\n";
+            board.print();
+            bool white = board.sideToMove();
+            if (!inCheck(board, white)) std::cout << "stalemate, it's a draw\n";
+            else std::cout << (white ? "checkmate, bot wins somehow\n" : "checkmate, you win!\n");
             break;
         }
 
@@ -52,14 +55,6 @@ int main() {
             std::cout << "bot plays " << moveToString(m) << "\n";
         }
 
-        Piece taken = board.pieceAt(m.toRank, m.toFile);
         board.makeMove(m);
-
-        // No checkmate yet, so the game ends when a king is taken
-        if (taken == Piece::WHITE_KING || taken == Piece::BLACK_KING) {
-            board.print();
-            std::cout << (taken == Piece::BLACK_KING ? "you win!\n" : "bot wins, somehow\n");
-            break;
-        }
     }
 }

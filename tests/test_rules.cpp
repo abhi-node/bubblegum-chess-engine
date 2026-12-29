@@ -92,3 +92,46 @@ TEST(King, BlackKingMovesOnBlacksTurn) {
     Board b("8/8/8/4k3/8/8/8/8 b - - 0 1");
     EXPECT_EQ(generateMoves(b).size(), 8u);
 }
+
+TEST(Check, PinnedKnightCannotMove) {
+    Board b("4r3/8/8/8/4N3/8/8/4K3 w - - 0 1");
+    EXPECT_FALSE(isLegal(b, {3, 4, 5, 5})); // e4 to f6 would open the e-file
+}
+
+TEST(Check, KingAvoidsPawnAttacks) {
+    Board b("8/8/8/8/8/3p4/8/4K3 w - - 0 1");
+    EXPECT_FALSE(isLegal(b, {0, 4, 1, 4})); // e2 is attacked by the d3 pawn
+    EXPECT_TRUE(isLegal(b, {0, 4, 1, 3}));  // d2 isn't, pawns don't attack forward
+}
+
+TEST(Check, FoolsMateIsCheckmate) {
+    Board b("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
+    EXPECT_TRUE(generateMoves(b).empty());
+    EXPECT_TRUE(inCheck(b, true));
+}
+
+TEST(Check, StalemateIsNotCheck) {
+    Board b("7k/5K2/6Q1/8/8/8/8/8 b - - 0 1");
+    EXPECT_TRUE(generateMoves(b).empty());
+    EXPECT_FALSE(inCheck(b, false));
+}
+
+// Counts every position reachable in exactly `depth` half-moves
+static std::size_t perft(const Board& board, int depth) {
+    if (depth == 0) return 1;
+    std::size_t count = 0;
+    for (const Move& m : generateMoves(board)) {
+        Board next = board;
+        next.makeMove(m);
+        count += perft(next, depth - 1);
+    }
+    return count;
+}
+
+TEST(Perft, StartPosition) {
+    Board b;
+    EXPECT_EQ(perft(b, 1), 20u);
+    EXPECT_EQ(perft(b, 2), 400u);
+    EXPECT_EQ(perft(b, 3), 8902u);
+    EXPECT_EQ(perft(b, 4), 197281u);
+}
