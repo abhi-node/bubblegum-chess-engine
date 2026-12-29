@@ -135,3 +135,34 @@ TEST(Perft, StartPosition) {
     EXPECT_EQ(perft(b, 3), 8902u);
     EXPECT_EQ(perft(b, 4), 197281u);
 }
+
+TEST(EnPassant, CaptureRemovesThePawn) {
+    Board b("8/8/8/3Pp3/8/8/8/8 w - e6 0 1");
+    ASSERT_TRUE(isLegal(b, {4, 3, 5, 4})); // d5 takes e6
+    b.makeMove({4, 3, 5, 4});
+    EXPECT_EQ(b.pieceAt(5, 4), Piece::WHITE_PAWN);
+    EXPECT_EQ(b.pieceAt(4, 4), Piece::EMPTY); // black's pawn was on e5
+}
+
+TEST(EnPassant, OnlyLastsOneTurn) {
+    Board b("4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1");
+    b.makeMove({6, 3, 4, 3}); // d7 to d5
+    EXPECT_TRUE(isLegal(b, {4, 4, 5, 3}));
+    b.makeMove({0, 4, 1, 4}); // both kings move instead
+    b.makeMove({7, 4, 6, 4});
+    EXPECT_FALSE(isLegal(b, {4, 4, 5, 3}));
+}
+
+// Taking removes both pawns from the row, so the h5 rook would hit the king
+TEST(EnPassant, CannotExposeOwnKing) {
+    Board b("8/8/8/K2Pp2r/8/8/8/4k3 w - e6 0 1");
+    EXPECT_FALSE(isLegal(b, {4, 3, 5, 4}));
+}
+
+TEST(Perft, EndgameWithEnPassant) {
+    Board b("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
+    EXPECT_EQ(perft(b, 1), 14u);
+    EXPECT_EQ(perft(b, 2), 191u);
+    EXPECT_EQ(perft(b, 3), 2812u);
+    EXPECT_EQ(perft(b, 4), 43238u);
+}

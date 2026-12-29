@@ -48,6 +48,7 @@ public:
 
     Piece pieceAt(int rank, int file) const;
     bool sideToMove() const;
+    bool isEnPassantSquare(int rank, int file) const;
     void makeMove(const Move& m);
     void print();
 

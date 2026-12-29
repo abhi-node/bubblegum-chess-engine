@@ -1,4 +1,5 @@
 #include "board.h"
+#include <cstdlib>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -146,10 +147,29 @@ Board::Board(std::string fen) {
 Piece Board::pieceAt(int rank, int file) const { return pieces[rank][file];}
 bool Board::sideToMove() const {return isWhite;}
 
+bool Board::isEnPassantSquare(int rank, int file) const {
+    return rank == enPassantRank && file == enPassantFile;
+}
+
 void Board::makeMove(const Move& m) {
     Piece p = pieces[m.fromRank][m.fromFile];
+    bool isPawn = p == Piece::WHITE_PAWN || p == Piece::BLACK_PAWN;
+
+    // En passant: the captured pawn is beside us, not on the square we land on
+    if (isPawn && isEnPassantSquare(m.toRank, m.toFile))
+        pieces[m.fromRank][m.toFile] = Piece::EMPTY;
+
     pieces[m.fromRank][m.fromFile] = Piece::EMPTY;
     pieces[m.toRank][m.toFile] = p;
+
+    // The chance only lasts one turn: clear it, then mark it again after a double push
+    enPassantRank = -1;
+    enPassantFile = -1;
+    if (isPawn && std::abs(m.toRank - m.fromRank) == 2) {
+        enPassantRank = (m.fromRank + m.toRank) / 2;
+        enPassantFile = m.fromFile;
+    }
+
     isWhite = !isWhite;
 }
 

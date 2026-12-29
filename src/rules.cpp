@@ -73,10 +73,11 @@ static void pawnMoves(const Board& board, int rank, int file, std::vector<Move>&
             moves.push_back({rank, file, rank + 2 * dir, file});
     }
 
-    // Diagonals only when there's an enemy to take
+    // Diagonals only when there's an enemy to take, or the en passant square
     for (int side : {-1, 1}) {
         int f = file + side;
-        if (onBoard(next, f) && belongsTo(board.pieceAt(next, f), !white))
+        if (!onBoard(next, f)) continue;
+        if (belongsTo(board.pieceAt(next, f), !white) || board.isEnPassantSquare(next, f))
             moves.push_back({rank, file, next, f});
     }
 }
