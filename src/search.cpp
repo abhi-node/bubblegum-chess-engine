@@ -9,13 +9,18 @@
 
 static constexpr int MATE = 1'000'000;
 
-// Biggest capture first, so good moves come early and more gets pruned
+// Best-looking captures first (biggest victim, then cheapest attacker), so more gets pruned
 static void capturesFirst(const Board& board, std::vector<Move>& moves) {
-    auto captured = [&board](const Move& m) {
-        return std::abs(values[static_cast<int>(board.pieceAt(m.toRank, m.toFile))]);
+    auto value = [&board](int rank, int file) {
+        return std::abs(values[static_cast<int>(board.pieceAt(rank, file))]);
     };
-    std::stable_sort(moves.begin(), moves.end(), [&captured](const Move& a, const Move& b) {
-        return captured(a) > captured(b);
+    auto key = [&value](const Move& m) {
+        int victim = value(m.toRank, m.toFile);
+        if (victim == 0) return 0; // quiet moves keep their order, after the captures
+        return 10 * victim - value(m.fromRank, m.fromFile);
+    };
+    std::stable_sort(moves.begin(), moves.end(), [&key](const Move& a, const Move& b) {
+        return key(a) > key(b);
     });
 }
 
