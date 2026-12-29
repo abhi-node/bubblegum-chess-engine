@@ -10,6 +10,13 @@ cmake --build build       # compile, after every change
 ./build/bubblegum         # run
 ```
 
+The build above is Debug: it catches bugs, but the bot thinks slowly. To play, use a Release build:
+
+```
+cmake -B build-release -DCMAKE_BUILD_TYPE=Release   # once
+cmake --build build-release && ./build-release/bubblegum
+```
+
 ## Test
 
 ```

@@ -6,6 +6,7 @@
 
 #include "board.h"
 #include "rules.h"
+#include "search.h"
 
 // "e2e4" or "e7e8=Q". Returns nothing if the text isn't shaped like a move.
 // Squares off the board are fine: isLegal rejects them
@@ -38,10 +39,7 @@ static std::string moveToString(const Move& m) {
     return s;
 }
 
-static Move randomMove(const std::vector<Move>& moves, std::mt19937& rng) {
-    std::uniform_int_distribution<std::size_t> pick(0, moves.size() - 1);
-    return moves[pick(rng)];
-}
+static constexpr int botDepth = 3; // its move, your reply, its next move
 
 int main() {
     std::mt19937 rng(std::random_device{}()); // a different game each run
@@ -53,7 +51,7 @@ int main() {
             board.print();
             bool white = board.sideToMove();
             if (!inCheck(board, white)) std::cout << "stalemate, it's a draw\n";
-            else std::cout << (white ? "checkmate, bot wins somehow\n" : "checkmate, you win!\n");
+            else std::cout << (white ? "checkmate, bot wins!\n" : "checkmate, you win!\n");
             break;
         }
 
@@ -73,7 +71,7 @@ int main() {
             }
             m = *parsed;
         } else {
-            m = randomMove(moves, rng);
+            m = bestMove(board, botDepth, rng);
             std::cout << "bot plays " << moveToString(m) << "\n";
         }
 
