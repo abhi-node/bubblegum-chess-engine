@@ -9,7 +9,61 @@
 
 static constexpr int MATE = 1'000'000;
 
+// Biggest capture first, so good moves come early and more gets pruned
+static void capturesFirst(const Board& board, std::vector<Move>& moves) {
+    auto captured = [&board](const Move& m) {
+        return std::abs(values[static_cast<int>(board.pieceAt(m.toRank, m.toFile))]);
+    };
+    std::stable_sort(moves.begin(), moves.end(), [&captured](const Move& a, const Move& b) {
+        return captured(a) > captured(b);
+    });
+}
+
+// A pawn only changes file when it captures, which covers en passant
+static bool isCapture(const Board& board, const Move& m) {
+    Piece p = board.pieceAt(m.fromRank, m.fromFile);
+    bool pawn = p == Piece::WHITE_PAWN || p == Piece::BLACK_PAWN;
+    return board.pieceAt(m.toRank, m.toFile) != Piece::EMPTY || (pawn && m.fromFile != m.toFile);
+}
+
+int quiesce(const Board& board, int alpha, int beta) {
+    bool white = board.sideToMove();
+    bool check = inCheck(board, white);
+    std::vector<Move> moves = generateMoves(board);
+    if (moves.empty()) {
+        if (!check) return 0; // stalemate
+        return white ? -MATE : MATE;
+    }
+
+    int best = white ? -INF : INF;
+    if (!check) { // in check there's no stopping, so every escape gets searched
+        best = evaluate(board); // stand pat: nobody has to capture
+        if (white) alpha = std::max(alpha, best);
+        else beta = std::min(beta, best);
+        if (alpha >= beta) return best;
+        std::erase_if(moves, [&board](const Move& m) { return !isCapture(board, m); });
+    }
+
+    capturesFirst(board, moves);
+    for (const Move& m : moves) {
+        Board next = board;
+        next.makeMove(m);
+        int score = quiesce(next, alpha, beta);
+        if (white) {
+            best = std::max(best, score);
+            alpha = std::max(alpha, best);
+        } else {
+            best = std::min(best, score);
+            beta = std::min(beta, best);
+        }
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+
 int minimax(const Board& board, int depth) {
+    if (depth == 0) return quiesce(board, -INF, INF);
+
     bool white = board.sideToMove();
     std::vector<Move> moves = generateMoves(board);
     if (moves.empty()) {
@@ -17,7 +71,6 @@ int minimax(const Board& board, int depth) {
         // Depth left over means the mate came sooner, so it scores higher
         return white ? -(MATE + depth) : MATE + depth;
     }
-    if (depth == 0) return evaluate(board);
 
     int best = white ? -INF : INF;
     for (const Move& m : moves) {
@@ -29,17 +82,9 @@ int minimax(const Board& board, int depth) {
     return best;
 }
 
-// Biggest capture first, so good moves come early and more gets pruned
-static void capturesFirst(const Board& board, std::vector<Move>& moves) {
-    auto captured = [&board](const Move& m) {
-        return std::abs(values[static_cast<int>(board.pieceAt(m.toRank, m.toFile))]);
-    };
-    std::stable_sort(moves.begin(), moves.end(), [&captured](const Move& a, const Move& b) {
-        return captured(a) > captured(b);
-    });
-}
-
 int alphaBeta(const Board& board, int depth, int alpha, int beta) {
+    if (depth == 0) return quiesce(board, alpha, beta);
+
     bool white = board.sideToMove();
     std::vector<Move> moves = generateMoves(board);
     if (moves.empty()) {
@@ -47,7 +92,6 @@ int alphaBeta(const Board& board, int depth, int alpha, int beta) {
         // Depth left over means the mate came sooner, so it scores higher
         return white ? -(MATE + depth) : MATE + depth;
     }
-    if (depth == 0) return evaluate(board);
 
     capturesFirst(board, moves);
     int best = white ? -INF : INF;

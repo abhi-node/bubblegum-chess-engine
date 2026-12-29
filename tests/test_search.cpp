@@ -52,17 +52,37 @@ TEST(Search, StalemateIsADraw) {
 }
 
 // The d4 pawn is protected by e3, so taking it loses the queen
-TEST(Search, DepthTwoSeesTheRecapture) {
+TEST(Search, DepthOneSeesTheRecapture) {
     std::mt19937 rng(1);
     Board b("3q3k/8/8/8/3P4/4P3/8/7K b - - 0 1");
     Move grab{7, 3, 3, 3}; // d8 takes d4
-    EXPECT_EQ(bestMove(b, 1, rng), grab);
-    EXPECT_NE(bestMove(b, 2, rng), grab);
+    EXPECT_NE(bestMove(b, 1, rng), grab);
 }
 
+// Black's pawn can take the knight, so white isn't really ahead
+TEST(Quiesce, SeesAHangingPiece) {
+    Board b("4k3/8/8/2p5/3N4/8/8/4K3 b - - 0 1");
+    EXPECT_GT(evaluate(b), 0);
+    EXPECT_LT(quiesce(b, -INF, INF), 0);
+}
+
+// The only capture loses the queen, so black stops instead
+TEST(Quiesce, CanRefuseABadCapture) {
+    Board b("3q3k/8/8/8/3P4/4P3/8/7K b - - 0 1");
+    EXPECT_EQ(quiesce(b, -INF, INF), evaluate(b));
+}
+
+// The knight checks the king and attacks the rook, and white can't just stop there
+TEST(Quiesce, CannotStandPatInCheck) {
+    Board b("4k3/8/8/8/8/8/2n5/R3K3 w - - 0 1");
+    EXPECT_GT(evaluate(b), 0);
+    EXPECT_LT(quiesce(b, -INF, INF), 0);
+}
+
+// Fairly calm ones: minimax has to follow every capture, which explodes in a busy middlegame
 static const char* const positions[] = {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+    "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1",
     "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
     "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1",
 };
@@ -70,7 +90,7 @@ static const char* const positions[] = {
 TEST(AlphaBeta, SameScoreAsMinimax) {
     for (const char* fen : positions) {
         Board b(fen);
-        for (int depth = 1; depth <= 3; depth++) {
+        for (int depth = 1; depth <= 2; depth++) {
             EXPECT_EQ(alphaBeta(b, depth, -INF, INF), minimax(b, depth)) << fen << " depth " << depth;
         }
     }
