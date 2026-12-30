@@ -68,3 +68,26 @@ TEST(Fen, BadCastlingLetterThrows) {
     EXPECT_THROW(Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KXkq - 0 1"),
                  std::invalid_argument);
 }
+
+static void expectKings(const Board& b, int whiteRank, int whiteFile, int blackRank, int blackFile) {
+    EXPECT_EQ(b.kingRank(true), whiteRank);
+    EXPECT_EQ(b.kingFile(true), whiteFile);
+    EXPECT_EQ(b.kingRank(false), blackRank);
+    EXPECT_EQ(b.kingFile(false), blackFile);
+}
+
+TEST(Board, KnowsWhereTheKingsAre) {
+    expectKings(Board(), 0, 4, 7, 4);
+    expectKings(Board("8/8/8/8/8/8/8/8 w - - 0 1"), -1, -1, -1, -1);
+
+    Board moved("8/2k5/8/8/8/5K2/8/8 w - - 0 1");
+    expectKings(moved, 2, 5, 6, 2);
+    moved.makeMove({2, 5, 3, 5}); // f3f4
+    moved.makeMove({6, 2, 5, 3}); // c7d6
+    expectKings(moved, 3, 5, 5, 3);
+
+    Board castled("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+    castled.makeMove({0, 4, 0, 6}); // white kingside
+    castled.makeMove({7, 4, 7, 2}); // black queenside
+    expectKings(castled, 0, 6, 7, 2);
+}

@@ -154,31 +154,16 @@ static void castlingMoves(const Board& board, int rank, int file, std::vector<Mo
         moves.push_back({rank, file, rank, 2});
 }
 
-// False if there's no king, which only happens in test positions
-static bool findKing(const Board& board, bool white, int& rank, int& file) {
-    Piece king = white ? Piece::WHITE_KING : Piece::BLACK_KING;
-    for (int r = 0; r < 8; r++) {
-        for (int f = 0; f < 8; f++) {
-            if (board.pieceAt(r, f) != king) continue;
-            rank = r;
-            file = f;
-            return true;
-        }
-    }
-    return false;
-}
-
 bool inCheck(const Board& board, bool white) {
-    int rank = 0;
-    int file = 0;
-    return findKing(board, white, rank, file) && isAttacked(board, rank, file, !white);
+    int rank = board.kingRank(white);
+    return rank != -1 && isAttacked(board, rank, board.kingFile(white), !white);
 }
 
 // Walk out from the king: our own piece, then an enemy slider behind it, means a pin
 static void findPinned(const Board& board, bool white, bool pinned[8][8]) {
-    int rank = 0;
-    int file = 0;
-    if (!findKing(board, white, rank, file)) return;
+    int rank = board.kingRank(white);
+    int file = board.kingFile(white);
+    if (rank == -1) return;
 
     Piece bishop = white ? Piece::BLACK_BISHOP : Piece::WHITE_BISHOP;
     Piece rook = white ? Piece::BLACK_ROOK : Piece::WHITE_ROOK;

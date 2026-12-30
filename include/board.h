@@ -42,6 +42,10 @@ private:
     bool blackCastleK;
     int enPassantRank; // both -1 when there's no en passant square
     int enPassantFile;
+    int whiteKingRank; // all -1 when there's no king, only in test positions
+    int whiteKingFile;
+    int blackKingRank;
+    int blackKingFile;
     int halfmoveClock; // turns since the last pawn move or capture
     int fullmoveNumber; // starts at 1, goes up after black moves
 
@@ -52,6 +56,8 @@ public:
     // Written here, not in board.cpp, so the compiler can paste them in where they're used
     Piece pieceAt(int rank, int file) const { return pieces[rank][file]; }
     bool sideToMove() const { return isWhite; }
+    int kingRank(bool white) const { return white ? whiteKingRank : blackKingRank; }
+    int kingFile(bool white) const { return white ? whiteKingFile : blackKingFile; }
     bool isEnPassantSquare(int rank, int file) const;
     bool canCastle(bool white, bool kingside) const; // only the flag, not whether it's legal now
     void makeMove(const Move& m);

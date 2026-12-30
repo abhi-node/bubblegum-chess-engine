@@ -11,6 +11,11 @@ Board::Board() {
     enPassantRank = -1;
     enPassantFile = -1;
 
+    whiteKingRank = 0; // e1
+    whiteKingFile = 4;
+    blackKingRank = 7; // e8
+    blackKingFile = 4;
+
     whiteCastleK = true; // do they have the ability to castle this way in the game? False if castled, rook gone, or king moved.
     blackCastleK = true;
     whiteCastleQ = true;
@@ -90,6 +95,7 @@ Board::Board(std::string fen) {
     int rank = 7; // FEN starts at rank 8
     int file = 0;
     std::size_t i = 0;
+    whiteKingRank = whiteKingFile = blackKingRank = blackKingFile = -1;
 
     for (; i < fen.size() && fen[i] != ' '; i++) {
         char c = fen[i];
@@ -103,7 +109,15 @@ Board::Board(std::string fen) {
             for (int n = 0; n < count; n++) pieces[rank][file++] = Piece::EMPTY;
         } else {
             if (file == 8) throw std::invalid_argument("FEN: rank too long");
-            pieces[rank][file++] = pieceFromChar(c);
+            pieces[rank][file] = pieceFromChar(c);
+            if (c == 'K') {
+                whiteKingRank = rank;
+                whiteKingFile = file;
+            } else if (c == 'k') {
+                blackKingRank = rank;
+                blackKingFile = file;
+            }
+            file++;
         }
     }
     if (rank != 0 || file != 8) throw std::invalid_argument("FEN: board incomplete");
@@ -163,6 +177,14 @@ void Board::makeMove(const Move& m) {
 
     pieces[m.fromRank][m.fromFile] = Piece::EMPTY;
     pieces[m.toRank][m.toFile] = m.promotion == Piece::EMPTY ? p : m.promotion;
+
+    if (p == Piece::WHITE_KING) {
+        whiteKingRank = m.toRank;
+        whiteKingFile = m.toFile;
+    } else if (p == Piece::BLACK_KING) {
+        blackKingRank = m.toRank;
+        blackKingFile = m.toFile;
+    }
 
     // Castling: the king jumps two files, so bring the rook to the square it crossed
     bool isKing = p == Piece::WHITE_KING || p == Piece::BLACK_KING;

@@ -2,6 +2,21 @@
 
 Newest first. Numbers are from `./build-release/bench` (Release, depth 5) on the same Mac.
 
+## 03: The board remembers the kings (2026-12-29)
+
+| Position | Before | After | Positions searched |
+|---|---|---|---|
+| start | 32 ms | 30 ms | 67,444 |
+| busy middlegame | 313 ms | 295 ms | 397,924 |
+| rook endgame | 9 ms | 8 ms | 16,267 |
+| promotions | 11 ms | 10 ms | 17,752 |
+
+[Flame graph](03-kings.svg)
+
+- Same positions and scores as 02. About 6% faster on the busy position.
+- `findKing` was 11% of the last graph, but the gain is smaller. Probably because every board copy now carries four more numbers, and `makeMove` has to update them (not measured).
+- Still in the way: `isAttacked` is 24%, and creating and freeing move lists is around 15%.
+
 ## 02: Pins, and pasting in `pieceAt` (2026-12-29)
 
 | Position | Before | Pins | Pins + `pieceAt` | Positions searched |
