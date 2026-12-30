@@ -154,14 +154,54 @@ static void castlingMoves(const Board& board, int rank, int file, std::vector<Mo
         moves.push_back({rank, file, rank, 2});
 }
 
-bool inCheck(const Board& board, bool white) {
+// False if there's no king, which only happens in test positions
+static bool findKing(const Board& board, bool white, int& rank, int& file) {
     Piece king = white ? Piece::WHITE_KING : Piece::BLACK_KING;
     for (int r = 0; r < 8; r++) {
         for (int f = 0; f < 8; f++) {
-            if (board.pieceAt(r, f) == king) return isAttacked(board, r, f, !white);
+            if (board.pieceAt(r, f) != king) continue;
+            rank = r;
+            file = f;
+            return true;
         }
     }
-    return false; // no king, only happens in test positions
+    return false;
+}
+
+bool inCheck(const Board& board, bool white) {
+    int rank = 0;
+    int file = 0;
+    return findKing(board, white, rank, file) && isAttacked(board, rank, file, !white);
+}
+
+// Walk out from the king: our own piece, then an enemy slider behind it, means a pin
+static void findPinned(const Board& board, bool white, bool pinned[8][8]) {
+    int rank = 0;
+    int file = 0;
+    if (!findKing(board, white, rank, file)) return;
+
+    Piece bishop = white ? Piece::BLACK_BISHOP : Piece::WHITE_BISHOP;
+    Piece rook = white ? Piece::BLACK_ROOK : Piece::WHITE_ROOK;
+    Piece queen = white ? Piece::BLACK_QUEEN : Piece::WHITE_QUEEN;
+
+    for (const auto& dir : directions) {
+        bool isDiagonal = dir[0] != 0 && dir[1] != 0;
+        int mineRank = -1; // our first piece in this direction, -1 if none yet
+        int mineFile = -1;
+        for (int r = rank + dir[0], f = file + dir[1]; onBoard(r, f); r += dir[0], f += dir[1]) {
+            Piece p = board.pieceAt(r, f);
+            if (p == Piece::EMPTY) continue;
+            if (belongsTo(p, white)) {
+                if (mineRank != -1) break; // two of ours in the way, so no pin
+                mineRank = r;
+                mineFile = f;
+                continue;
+            }
+            if (mineRank != -1 && (p == queen || p == (isDiagonal ? bishop : rook)))
+                pinned[mineRank][mineFile] = true;
+            break;
+        }
+    }
 }
 
 // Where every piece could go, ignoring king safety
@@ -207,13 +247,25 @@ static std::vector<Move> allMoves(const Board& board) {
 
 std::vector<Move> generateMoves(const Board& board) {
     bool white = board.sideToMove();
-    std::vector<Move> legal;
-    for (const Move& m : allMoves(board)) {
+    bool check = inCheck(board, white);
+    bool pinned[8][8] = {};
+    findPinned(board, white, pinned);
+
+    auto exposesKing = [&](const Move& m) {
+        Piece p = board.pieceAt(m.fromRank, m.fromFile);
+        bool king = p == Piece::WHITE_KING || p == Piece::BLACK_KING;
+        bool pawn = p == Piece::WHITE_PAWN || p == Piece::BLACK_PAWN;
+        bool enPassant = pawn && board.isEnPassantSquare(m.toRank, m.toFile);
+        // Nothing else can open a line to the king
+        if (!check && !king && !enPassant && !pinned[m.fromRank][m.fromFile]) return false;
+
         Board copy = board;
         copy.makeMove(m);
-        if (!inCheck(copy, white)) legal.push_back(m);
-    }
-    return legal;
+        return inCheck(copy, white);
+    };
+    std::vector<Move> moves = allMoves(board);
+    std::erase_if(moves, exposesKing);
+    return moves;
 }
 
 bool isLegal(const Board& board, const Move& m) {

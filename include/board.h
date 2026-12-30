@@ -49,8 +49,9 @@ public:
     Board();
     Board(std::string fen);
 
-    Piece pieceAt(int rank, int file) const;
-    bool sideToMove() const;
+    // Written here, not in board.cpp, so the compiler can paste them in where they're used
+    Piece pieceAt(int rank, int file) const { return pieces[rank][file]; }
+    bool sideToMove() const { return isWhite; }
     bool isEnPassantSquare(int rank, int file) const;
     bool canCastle(bool white, bool kingside) const; // only the flag, not whether it's legal now
     void makeMove(const Move& m);

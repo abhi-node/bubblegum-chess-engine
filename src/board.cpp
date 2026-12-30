@@ -144,9 +144,6 @@ Board::Board(std::string fen) {
         throw std::invalid_argument("FEN: bad move counters");
 }
 
-Piece Board::pieceAt(int rank, int file) const { return pieces[rank][file];}
-bool Board::sideToMove() const {return isWhite;}
-
 bool Board::isEnPassantSquare(int rank, int file) const {
     return rank == enPassantRank && file == enPassantFile;
 }
