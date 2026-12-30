@@ -1,8 +1,9 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
-enum class Piece {
+enum class Piece : std::uint8_t { // one byte each, so copying a board is cheap
   EMPTY,
 
   WHITE_PAWN,

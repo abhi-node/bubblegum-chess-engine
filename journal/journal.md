@@ -2,6 +2,18 @@
 
 Newest first. Numbers are from `./build-release/bench` (Release, depth 5) on the same Mac.
 
+## 04: One byte per piece (2026-12-29)
+
+| Position | Before | After | Positions searched |
+|---|---|---|---|
+| busy middlegame | 280 ms | 276 ms | 397,924 |
+
+[Flame graph](04-small-pieces.svg)
+
+- The board went from 296 bytes to 104, but the bot is only about 1.5% faster. The other positions didn't change measurably.
+- Old and new were run alternately, and the new one won 10 of 12 times. "Before" is lower than in 03 because timings drift a bit between sessions, so only compare numbers within one entry.
+- Lesson: copying the board isn't a big cost any more. Entry 02 already removed most of the copies.
+
 ## 03: The board remembers the kings (2026-12-29)
 
 | Position | Before | After | Positions searched |
