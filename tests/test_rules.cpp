@@ -248,3 +248,32 @@ TEST(Hash, UpdatedHashMatchesFromScratch) {
     };
     for (const char* fen : fens) EXPECT_EQ(wrongHashes(Board(fen), 3), 0) << fen;
 }
+
+static void play(Board& b, History& history, const Move& m) {
+    b.makeMove(m);
+    history.push_back(b.hash());
+}
+
+TEST(Draw, ThirdRepetition) {
+    Board b;
+    History history{b.hash()};
+    for (int round = 0; round < 2; round++) {
+        EXPECT_FALSE(isDraw(b, history)) << "seen " << round + 1 << " times";
+        play(b, history, {0, 6, 2, 5}); // knights out and back
+        play(b, history, {7, 6, 5, 5});
+        play(b, history, {2, 5, 0, 6});
+        play(b, history, {5, 5, 7, 6});
+    }
+    EXPECT_TRUE(isDraw(b, history)); // start position for the third time
+}
+
+TEST(Draw, FiftyMoveRule) {
+    EXPECT_FALSE(isDraw(Board("4k3/8/8/8/8/8/8/R3K3 w - - 99 80"), {}));
+    EXPECT_TRUE(isDraw(Board("4k3/8/8/8/8/8/8/R3K3 w - - 100 80"), {}));
+}
+
+TEST(Draw, CheckmateBeatsTheFiftyMoveRule) {
+    Board mated("R5k1/5ppp/8/8/8/8/8/4K3 b - - 100 80");
+    EXPECT_TRUE(generateMoves(mated).empty());
+    EXPECT_FALSE(isDraw(mated, {}));
+}

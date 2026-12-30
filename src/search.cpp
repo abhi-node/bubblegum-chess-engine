@@ -88,7 +88,8 @@ int minimax(const Board& board, int depth) {
     return best;
 }
 
-int alphaBeta(const Board& board, int depth, int alpha, int beta) {
+int alphaBeta(const Board& board, int depth, int alpha, int beta, History& history) {
+    if (isDraw(board, history)) return 0;
     if (depth == 0) return quiesce(board, alpha, beta);
     nodesSearched++;
 
@@ -105,7 +106,9 @@ int alphaBeta(const Board& board, int depth, int alpha, int beta) {
     for (const Move& m : moves) {
         Board next = board;
         next.makeMove(m);
-        int score = alphaBeta(next, depth - 1, alpha, beta);
+        history.push_back(next.hash());
+        int score = alphaBeta(next, depth - 1, alpha, beta, history);
+        history.pop_back();
         if (white) {
             best = std::max(best, score);
             alpha = std::max(alpha, best); // the best white is sure of
@@ -118,7 +121,7 @@ int alphaBeta(const Board& board, int depth, int alpha, int beta) {
     return best;
 }
 
-Move bestMove(const Board& board, int depth, std::mt19937& rng) {
+Move bestMove(const Board& board, int depth, std::mt19937& rng, History history) {
     bool white = board.sideToMove();
     int best = white ? -INF : INF;
     std::vector<Move> moves = generateMoves(board);
@@ -130,7 +133,9 @@ Move bestMove(const Board& board, int depth, std::mt19937& rng) {
         // The 1 keeps real ties: only strictly worse moves can be pruned
         int alpha = white ? best - 1 : -INF;
         int beta = white ? INF : best + 1;
-        int score = alphaBeta(next, depth - 1, alpha, beta);
+        history.push_back(next.hash());
+        int score = alphaBeta(next, depth - 1, alpha, beta, history);
+        history.pop_back();
         if (white ? score > best : score < best) {
             best = score;
             ties.clear();

@@ -25,9 +25,10 @@ int main(int argc, char** argv) {
     for (int i = 0; i < rounds; i++) {
         for (const Position& p : positions) {
             Board board(p.fen);
+            History history{board.hash()};
             nodesSearched = 0;
             auto start = std::chrono::steady_clock::now();
-            int score = alphaBeta(board, benchDepth, -INF, INF);
+            int score = alphaBeta(board, benchDepth, -INF, INF, history);
             std::chrono::duration<double, std::milli> ms = std::chrono::steady_clock::now() - start;
             std::cout << p.name << ": " << static_cast<int>(ms.count()) << " ms, "
                       << nodesSearched << " positions, score " << score << "\n";

@@ -47,7 +47,7 @@ private:
     int whiteKingFile;
     int blackKingRank;
     int blackKingFile;
-    int halfmoveClock; // turns since the last pawn move or capture
+    int halfmoveClock; // plies since the last pawn move or capture
     int fullmoveNumber; // starts at 1, goes up after black moves
     std::uint64_t positionHash;
 
@@ -63,6 +63,7 @@ public:
     bool sideToMove() const { return isWhite; }
     int kingRank(bool white) const { return white ? whiteKingRank : blackKingRank; }
     int kingFile(bool white) const { return white ? whiteKingFile : blackKingFile; }
+    int halfmoves() const { return halfmoveClock; } // plies since the last pawn move or capture
     bool isEnPassantSquare(int rank, int file) const;
     bool canCastle(bool white, bool kingside) const; // only the flag, not whether it's legal now
     std::uint64_t hash() const { return positionHash; } // same position, same number

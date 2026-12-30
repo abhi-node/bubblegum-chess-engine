@@ -91,7 +91,8 @@ TEST(AlphaBeta, SameScoreAsMinimax) {
     for (const char* fen : positions) {
         Board b(fen);
         for (int depth = 1; depth <= 2; depth++) {
-            EXPECT_EQ(alphaBeta(b, depth, -INF, INF), minimax(b, depth)) << fen << " depth " << depth;
+            History history{b.hash()};
+            EXPECT_EQ(alphaBeta(b, depth, -INF, INF, history), minimax(b, depth)) << fen << " depth " << depth;
         }
     }
 }
@@ -108,4 +109,41 @@ TEST(AlphaBeta, BestMoveIsReallyBest) {
             EXPECT_EQ(minimax(next, 1), best) << fen << " seed " << seed;
         }
     }
+}
+
+// The kings shuffle until white playing g1h1 would be the third repetition
+static const Move repeat{0, 6, 0, 7}; // g1h1
+static Board shuffleKings(const char* fen, History& history) {
+    Board b(fen); // white king on h1, black to move
+    history.push_back(b.hash());
+    const Move shuffle[] = {{7, 6, 7, 7}, {0, 7, 0, 6}, {7, 7, 7, 6}, repeat,
+                            {7, 6, 7, 7}, {0, 7, 0, 6}, {7, 7, 7, 6}};
+    for (const Move& m : shuffle) {
+        b.makeMove(m);
+        history.push_back(b.hash());
+    }
+    return b;
+}
+
+TEST(SearchDraw, RepetitionScoresZeroEvenWhenWinning) {
+    History history;
+    Board b = shuffleKings("6k1/8/8/8/Q7/8/8/7K b - - 0 1", history);
+    EXPECT_GT(alphaBeta(b, 2, -INF, INF, history), 500);
+    b.makeMove(repeat);
+    history.push_back(b.hash());
+    EXPECT_EQ(alphaBeta(b, 2, -INF, INF, history), 0);
+}
+
+TEST(SearchDraw, AvoidsRepetitionWhenWinning) {
+    std::mt19937 rng(1);
+    History history;
+    Board b = shuffleKings("6k1/8/8/8/Q7/8/8/7K b - - 0 1", history);
+    EXPECT_NE(bestMove(b, 2, rng, history), repeat);
+}
+
+TEST(SearchDraw, TakesRepetitionWhenLosing) {
+    std::mt19937 rng(1);
+    History history;
+    Board b = shuffleKings("6k1/8/8/q7/8/8/8/7K b - - 0 1", history);
+    EXPECT_EQ(bestMove(b, 2, rng, history), repeat);
 }

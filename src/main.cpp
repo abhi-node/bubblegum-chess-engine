@@ -44,6 +44,7 @@ static constexpr int botDepth = 5; // how many half-moves the bot looks ahead
 int main() {
     std::mt19937 rng(std::random_device{}()); // a different game each run
     Board board;
+    History history{board.hash()};
 
     while (true) {
         std::vector<Move> moves = generateMoves(board);
@@ -52,6 +53,11 @@ int main() {
             bool white = board.sideToMove();
             if (!inCheck(board, white)) std::cout << "stalemate, it's a draw\n";
             else std::cout << (white ? "checkmate, bot wins!\n" : "checkmate, you win!\n");
+            break;
+        }
+        if (isDraw(board, history)) {
+            board.print();
+            std::cout << (board.halfmoves() >= 100 ? "50-move rule" : "third repetition") << ", it's a draw\n";
             break;
         }
 
@@ -71,10 +77,11 @@ int main() {
             }
             m = *parsed;
         } else {
-            m = bestMove(board, botDepth, rng);
+            m = bestMove(board, botDepth, rng, history);
             std::cout << "bot plays " << moveToString(m) << "\n";
         }
 
         board.makeMove(m);
+        history.push_back(board.hash());
     }
 }

@@ -257,3 +257,18 @@ bool isLegal(const Board& board, const Move& m) {
     std::vector<Move> moves = generateMoves(board);
     return std::find(moves.begin(), moves.end(), m) != moves.end();
 }
+
+bool isDraw(const Board& board, const History& history) {
+    if (board.halfmoves() >= 100) { // checkmate on the last move still wins
+        return !inCheck(board, board.sideToMove()) || !generateMoves(board).empty();
+    }
+
+    // Nothing from before the last capture or pawn move can come back
+    int newest = static_cast<int>(history.size()) - 1;
+    int oldest = std::max(0, newest - board.halfmoves());
+    int seen = 0;
+    for (int i = newest; i >= oldest; i--) {
+        if (history[static_cast<std::size_t>(i)] == board.hash()) seen++;
+    }
+    return seen >= 3;
+}

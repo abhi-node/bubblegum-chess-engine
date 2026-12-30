@@ -130,3 +130,17 @@ TEST(Hash, UselessEnPassantSquareChangesNothing) {
     Board unmarked("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
     EXPECT_EQ(marked.hash(), unmarked.hash());
 }
+
+TEST(MakeMove, CountsPliesSinceACaptureOrPawnMove) {
+    Board b("4k3/8/8/3p4/8/4N3/P7/4K3 w - - 7 20");
+    b.makeMove({0, 4, 0, 3}); // king move
+    EXPECT_EQ(b.halfmoves(), 8);
+    b.makeMove({7, 4, 7, 3});
+    EXPECT_EQ(b.halfmoves(), 9);
+    b.makeMove({2, 4, 4, 3}); // knight takes d5
+    EXPECT_EQ(b.halfmoves(), 0);
+    b.makeMove({7, 3, 7, 2});
+    EXPECT_EQ(b.halfmoves(), 1);
+    b.makeMove({1, 0, 2, 0}); // pawn move
+    EXPECT_EQ(b.halfmoves(), 0);
+}

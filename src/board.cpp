@@ -232,6 +232,7 @@ void Board::makeMove(const Move& m) {
 
     Piece p = pieces[m.fromRank][m.fromFile];
     bool isPawn = p == Piece::WHITE_PAWN || p == Piece::BLACK_PAWN;
+    bool capture = pieces[m.toRank][m.toFile] != Piece::EMPTY; // en passant is a pawn move anyway
 
     // En passant: the captured pawn is beside us, not on the square we land on
     if (isPawn && isEnPassantSquare(m.toRank, m.toFile))
@@ -274,6 +275,8 @@ void Board::makeMove(const Move& m) {
         enPassantFile = m.fromFile;
     }
 
+    halfmoveClock = isPawn || capture ? 0 : halfmoveClock + 1;
+    if (!isWhite) fullmoveNumber++; // black just moved
     isWhite = !isWhite;
     positionHash ^= stateHash();
 }
