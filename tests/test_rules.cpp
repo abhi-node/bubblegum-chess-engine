@@ -225,3 +225,26 @@ TEST(Perft, Kiwipete) {
     EXPECT_EQ(perft(b, 2), 2039u);
     EXPECT_EQ(perft(b, 3), 97862u);
 }
+
+// Counts wrong hashes instead of checking each one, so a bug doesn't print thousands of lines
+static int wrongHashes(const Board& b, int depth) {
+    if (depth == 0) return 0;
+    int wrong = 0;
+    for (const Move& m : generateMoves(b)) {
+        Board next = b;
+        next.makeMove(m);
+        if (next.hash() != next.hashFromScratch()) wrong++;
+        wrong += wrongHashes(next, depth - 1);
+    }
+    return wrong;
+}
+
+TEST(Hash, UpdatedHashMatchesFromScratch) {
+    const char* fens[] = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1",
+    };
+    for (const char* fen : fens) EXPECT_EQ(wrongHashes(Board(fen), 3), 0) << fen;
+}

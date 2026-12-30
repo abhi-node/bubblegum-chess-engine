@@ -1,8 +1,31 @@
 #include "board.h"
 #include <cstdlib>
 #include <iostream>
+#include <random>
 #include <sstream>
 #include <stdexcept>
+
+// Zobrist hashing: every fact about a position gets a random number, and a
+// position's hash is all of its facts XORed together
+struct HashNumbers {
+    std::uint64_t pieces[13][8][8] = {}; // [piece][rank][file], EMPTY stays 0
+    std::uint64_t blackToMove;
+    std::uint64_t castling[4];
+    std::uint64_t enPassant[8]; // one per file
+
+    HashNumbers() {
+        std::mt19937_64 rng(2026); // fixed seed, so hashes are the same every run
+        for (int p = 1; p < 13; p++) {
+            for (auto& rank : pieces[p]) {
+                for (std::uint64_t& number : rank) number = rng();
+            }
+        }
+        blackToMove = rng();
+        for (std::uint64_t& number : castling) number = rng();
+        for (std::uint64_t& number : enPassant) number = rng();
+    }
+};
+static const HashNumbers numbers;
 
 Board::Board() {
     halfmoveClock = 0;
@@ -64,6 +87,8 @@ Board::Board() {
     pieces[6][5] = Piece::BLACK_PAWN;
     pieces[6][6] = Piece::BLACK_PAWN;
     pieces[6][7] = Piece::BLACK_PAWN;
+
+    positionHash = hashFromScratch();
 }
 
 // static: only visible in this file
@@ -156,6 +181,8 @@ Board::Board(std::string fen) {
 
     if (halfmoveClock < 0 || fullmoveNumber < 1)
         throw std::invalid_argument("FEN: bad move counters");
+
+    positionHash = hashFromScratch();
 }
 
 bool Board::isEnPassantSquare(int rank, int file) const {
@@ -167,16 +194,51 @@ bool Board::canCastle(bool white, bool kingside) const {
     return kingside ? blackCastleK : blackCastleQ;
 }
 
+std::uint64_t Board::stateHash() const {
+    std::uint64_t hash = 0;
+    if (!isWhite) hash ^= numbers.blackToMove;
+    if (whiteCastleK) hash ^= numbers.castling[0];
+    if (whiteCastleQ) hash ^= numbers.castling[1];
+    if (blackCastleK) hash ^= numbers.castling[2];
+    if (blackCastleQ) hash ^= numbers.castling[3];
+
+    // En passant only counts if a pawn is there to take it
+    if (enPassantRank != -1) {
+        Piece pawn = isWhite ? Piece::WHITE_PAWN : Piece::BLACK_PAWN;
+        int pawnRank = isWhite ? enPassantRank - 1 : enPassantRank + 1;
+        bool left = enPassantFile > 0 && pieces[pawnRank][enPassantFile - 1] == pawn;
+        bool right = enPassantFile < 7 && pieces[pawnRank][enPassantFile + 1] == pawn;
+        if (left || right) hash ^= numbers.enPassant[enPassantFile];
+    }
+    return hash;
+}
+
+std::uint64_t Board::hashFromScratch() const {
+    std::uint64_t hash = stateHash();
+    for (int r = 0; r < 8; r++) {
+        for (int f = 0; f < 8; f++) hash ^= numbers.pieces[static_cast<int>(pieces[r][f])][r][f];
+    }
+    return hash;
+}
+
+void Board::put(int rank, int file, Piece p) {
+    positionHash ^= numbers.pieces[static_cast<int>(pieces[rank][file])][rank][file]; // off
+    pieces[rank][file] = p;
+    positionHash ^= numbers.pieces[static_cast<int>(p)][rank][file]; // on
+}
+
 void Board::makeMove(const Move& m) {
+    positionHash ^= stateHash(); // old turn, castling and en passant off, new ones on at the end
+
     Piece p = pieces[m.fromRank][m.fromFile];
     bool isPawn = p == Piece::WHITE_PAWN || p == Piece::BLACK_PAWN;
 
     // En passant: the captured pawn is beside us, not on the square we land on
     if (isPawn && isEnPassantSquare(m.toRank, m.toFile))
-        pieces[m.fromRank][m.toFile] = Piece::EMPTY;
+        put(m.fromRank, m.toFile, Piece::EMPTY);
 
-    pieces[m.fromRank][m.fromFile] = Piece::EMPTY;
-    pieces[m.toRank][m.toFile] = m.promotion == Piece::EMPTY ? p : m.promotion;
+    put(m.fromRank, m.fromFile, Piece::EMPTY);
+    put(m.toRank, m.toFile, m.promotion == Piece::EMPTY ? p : m.promotion);
 
     if (p == Piece::WHITE_KING) {
         whiteKingRank = m.toRank;
@@ -191,8 +253,8 @@ void Board::makeMove(const Move& m) {
     if (isKing && std::abs(m.toFile - m.fromFile) == 2) {
         int rookFrom = m.toFile > m.fromFile ? 7 : 0;
         int rookTo = (m.fromFile + m.toFile) / 2;
-        pieces[m.fromRank][rookTo] = pieces[m.fromRank][rookFrom];
-        pieces[m.fromRank][rookFrom] = Piece::EMPTY;
+        put(m.fromRank, rookTo, pieces[m.fromRank][rookFrom]);
+        put(m.fromRank, rookFrom, Piece::EMPTY);
     }
 
     // Any move from or to these squares means that king or rook has moved or been captured
@@ -213,6 +275,7 @@ void Board::makeMove(const Move& m) {
     }
 
     isWhite = !isWhite;
+    positionHash ^= stateHash();
 }
 
 void Board::print() {

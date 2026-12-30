@@ -91,3 +91,42 @@ TEST(Board, KnowsWhereTheKingsAre) {
     castled.makeMove({7, 4, 7, 2}); // black queenside
     expectKings(castled, 0, 6, 7, 2);
 }
+
+TEST(Hash, MoveOrderDoesNotMatter) {
+    Board a;
+    a.makeMove({0, 6, 2, 5}); // g1f3
+    a.makeMove({7, 6, 5, 5}); // g8f6
+    a.makeMove({0, 1, 2, 2}); // b1c3
+    Board b;
+    b.makeMove({0, 1, 2, 2});
+    b.makeMove({7, 6, 5, 5});
+    b.makeMove({0, 6, 2, 5});
+    EXPECT_EQ(a.hash(), b.hash());
+}
+
+TEST(Hash, GoingBackReturnsTheOldHash) {
+    Board b;
+    b.makeMove({0, 6, 2, 5}); // g1f3
+    b.makeMove({7, 6, 5, 5}); // g8f6
+    EXPECT_NE(b.hash(), Board().hash());
+    b.makeMove({2, 5, 0, 6}); // f3g1
+    b.makeMove({5, 5, 7, 6}); // f6g8
+    EXPECT_EQ(b.hash(), Board().hash());
+}
+
+TEST(Hash, SamePiecesDifferentPosition) {
+    Board base("r3k2r/8/8/8/3pP3/8/8/R3K2R b KQkq - 0 1");
+    Board whiteToMove("r3k2r/8/8/8/3pP3/8/8/R3K2R w KQkq - 0 1");
+    Board lessCastling("r3k2r/8/8/8/3pP3/8/8/R3K2R b KQk - 0 1");
+    Board enPassant("r3k2r/8/8/8/3pP3/8/8/R3K2R b KQkq e3 0 1");
+    EXPECT_NE(base.hash(), whiteToMove.hash());
+    EXPECT_NE(base.hash(), lessCastling.hash());
+    EXPECT_NE(base.hash(), enPassant.hash());
+}
+
+// No black pawn next to e4, so nobody can use the e3 square
+TEST(Hash, UselessEnPassantSquareChangesNothing) {
+    Board marked("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+    Board unmarked("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+    EXPECT_EQ(marked.hash(), unmarked.hash());
+}
